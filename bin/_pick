@@ -1,6 +1,11 @@
 #!/usr/bin/env bash
 # Pick a hit (file[:line:...]) from stdin, then browse the directory it lives in
 # with the file itself open on the right. fs, ff and defs all end up here.
+#
+# bat's previews cannot ask the terminal for its background from under fzf, so
+# ask first and hand the answer down; _fpick inherits it.
+TERM_BG=$(_bg)
+export TERM_BG BAT_THEME=$TERM_BG
 sel=$(fzf --ansi -d: --preview '_bat-at {1} {2}' --preview-window 'up,70%,border-bottom,+{2}-/3') || exit 0
 IFS=: read -r file line _ <<<"$sel"
 _fpick "$file" "$line"

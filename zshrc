@@ -32,12 +32,19 @@ SAVEHIST=50000
 setopt hist_ignore_all_dups hist_reduce_blanks hist_verify inc_append_history
 
 # Prompt: host:cwd:branch / ❯
-# Hex, not named colours: those are palette indices, so the same prompt came out
-# a different colour in iTerm2 and on Coder. Hex ignores the background too, so
-# two sets: saturated and dark enough to read on white, lighter tints of the same
-# hues on dark. The macOS appearance decides, as it does for bat and delta; off
-# the Mac, dark.
-if [[ $OSTYPE == darwin* && $(defaults read -g AppleInterfaceStyle 2>/dev/null) != Dark ]]; then
+# Hex on the Mac, not named colours: those are palette indices, and iTerm2's
+# palette is not one I want here. Hex ignores the background too, so two sets:
+# saturated and dark enough to read on white, lighter tints of the same hues on
+# dark, picked by the macOS appearance.
+#
+# On Coder the palette is the right tool. T3 Code's terminal swaps its sixteen
+# colours with the Mac's appearance, so an index follows it live, with nothing
+# to ask the terminal at shell start (see bin/_bg for why not). 12 and 13 are
+# the bright blue and magenta, which only differ from the plain ones on dark;
+# bright green is too pale on white, so that one is plain.
+if [[ $OSTYPE != darwin* ]]; then
+  _pb=12 _pg=2 _pm=13
+elif [[ $(defaults read -g AppleInterfaceStyle 2>/dev/null) != Dark ]]; then
   _pb='#0051f3' _pg='#007400' _pm='#af00af'
 else
   _pb='#6fa8ff' _pg='#7ed37e' _pm='#d98fd9'

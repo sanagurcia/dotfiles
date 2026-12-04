@@ -114,7 +114,7 @@ full tree that still matched only the top level is not something fzf can do.)
 
 `git review` is a `git-` prefixed script on `PATH`, which is all git needs to
 offer it as a subcommand. `_base`, `_dpick`, `_ddiff`, `_dstat`, `_dtree`,
-`_delta` and `_tree` are the internals it builds on; `_tree` is shared with `ft`, and passes
+`_delta`, `_bg` and `_tree` are the internals it builds on; `_tree` is shared with `ft`, and passes
 `-v counts=1` here to turn on the `+/-` column a plain file tree leaves off. The branch is compared against origin's
 default branch, not the local branch of the same name, which drifts behind.
 
@@ -173,10 +173,21 @@ light to read.
 delta is the exception: it draws its diff backgrounds and syntax colours in
 24-bit, so it has to know which background it is against. `bin/_delta` wraps
 every call — gitconfig's pager and diffFilter, `git review`'s previews — and
-tells it, from the macOS setting on the Mac and dark off it. It also unsets
+tells it what `bin/_bg` answers. It also unsets
 `BAT_THEME` first: delta reads that for syntax highlighting, and the
 `auto:system` zshrc exports for bat is newer than the bat delta bundles, so
 delta fell back to a dark theme even when told `--light`.
+
+`bin/_bg` prints `light` or `dark`. On the Mac it reads the system appearance.
+On the Coder workspace it asks the terminal for its background colour (OSC 11),
+which in T3 Code follows the Mac's appearance, and falls back to dark where
+there is no terminal to ask. `git review`, `ft` and `_pick` ask once before fzf
+takes the tty and export the answer as `TERM_BG` and `BAT_THEME`, so their
+previews and pagers agree. Nothing asks at shell start: the reply comes in on
+the tty's input, and a read there eats a command typed into a fresh pane, which
+is how the first attempt broke `autarc-dev`. So a bare `bat` still follows
+zshrc: dark off the Mac. The prompt needs no answer there: on Coder it uses
+palette indices, and T3 Code swaps the palette with the appearance.
 
 `iterm2-white.itermcolors` is a palette for that background: the six hues at
 full saturation, each dark enough for 6:1 contrast, and the bright variants at

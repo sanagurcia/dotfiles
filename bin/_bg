@@ -1,0 +1,44 @@
+#!/usr/bin/env bash
+# Print light or dark: the background this terminal is drawing right now.
+#
+# On the Mac that is the system appearance. On the Coder workspace there is no
+# system to ask, but the terminal is a window on the Mac, so ask it: OSC 11
+# returns its background colour, and T3 Code's follows the Mac's appearance.
+#
+# Call it when a command starts, never at shell start. The reply arrives on the
+# tty's input, so the read takes whatever else is there — a command typed into a
+# pane the moment it opened is what broke autarc-dev last time (060c2c7).
+#
+# TERM_BG short-circuits all of it. A picker asks once and exports the answer,
+# because its fzf then owns the tty and a preview cannot ask for itself.
+case ${TERM_BG-} in light|dark) echo "$TERM_BG"; exit ;; esac
+
+if command -v defaults >/dev/null; then
+  if [ "$(defaults read -g AppleInterfaceStyle 2>/dev/null)" = Dark ]; then echo dark; else echo light; fi
+  exit
+fi
+
+# Under fzf with no TERM_BG handed down: the reply would land in fzf as keys.
+[ -n "${FZF_COLUMNS-}${FZF_PREVIEW_COLUMNS-}" ] && { echo dark; exit; }
+
+{ exec 3<>/dev/tty; } 2>/dev/null || { echo dark; exit; }
+saved=$(stty -g <&3 2>/dev/null) || { echo dark; exit; }
+trap 'stty "$saved" <&3' EXIT
+
+# Echo off before asking, or a fast reply is printed instead of read. The status
+# report after the query is one every terminal answers, in order, so its closing
+# n ends the read at once in a terminal that ignores OSC 11 — no timeout to sit
+# out. Neither reply contains another n.
+stty -echo -icanon <&3
+printf '\033]11;?\033\\\033[5n' >&3
+IFS= read -r -d n -t 1 reply <&3
+
+# rgb:RRRR/GGGG/BBBB, though the width of a component is the terminal's choice.
+[[ $reply =~ rgba?:([0-9a-fA-F]+)/([0-9a-fA-F]+)/([0-9a-fA-F]+) ]] || { echo dark; exit; }
+luma=0
+weights=(299 587 114)
+for i in 0 1 2; do
+  hex=${BASH_REMATCH[i + 1]}
+  luma=$(( luma + weights[i] * 16#$hex * 255 / (16 ** ${#hex} - 1) ))
+done
+if [ "$luma" -gt 127500 ]; then echo light; else echo dark; fi

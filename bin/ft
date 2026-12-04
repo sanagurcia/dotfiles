@@ -31,6 +31,11 @@ cur=$(mktemp -t ft-cur.XXXXXX); deep=$(mktemp -t ft-deep.XXXXXX)
 trap 'rm -f "$cur" "$deep"' EXIT
 printf %s "$dir" > "$cur"; : > "$deep"
 
+# bat's previews cannot ask the terminal for its background from under fzf, so
+# ask first and hand the answer down.
+TERM_BG=$(_bg)
+export TERM_BG BAT_THEME=$TERM_BG
+
 # A directory previews as its own listing, a file as itself.
 preview='if [ -d {2} ]; then _flist {2} | cut -f1; else _bat-at {2}; fi'
 

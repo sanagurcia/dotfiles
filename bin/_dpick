@@ -17,6 +17,12 @@
 # the reload below lands there too.
 cd "$(git rev-parse --show-toplevel)" || exit
 
+# Ask for the background once, while the tty is still ours: fzf takes it over,
+# and every preview and pager below inherits the answer — _delta through _bg,
+# bat through BAT_THEME.
+TERM_BG=$(_bg)
+export TERM_BG BAT_THEME=$TERM_BG
+
 # Start with delta's line numbers on, as gitconfig has them, and let ctrl-l take
 # them away for the preview and the pager alike. delta has no --line-numbers=false
 # and a feature cannot override the main [delta] section, so "off" is both number
