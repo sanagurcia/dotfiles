@@ -36,11 +36,21 @@ the one exception, and it belongs to the implementation loop, not here.
    `--changed` means *uncommitted* changes — it would find nothing and pass
    vacuously, which reads exactly like success.
 
-5. **Go tests**, package-scoped: `go test ./internal/<pkg>/`, or
-   `-run <TestName>`. Integration tests skip without
-   `SUPABASE_CONNECTION_STRING` — pass the local one, or they pass vacuously
-   too. The Go suite is 767 test files and most of it has nothing to do with
-   the ticket.
+5. **Go tests**, package-scoped — **through make, never a bare `go test`**:
+
+   ```bash
+   make test GO_TEST_ARGS='./internal/<pkg>/ -run <TestName>'
+   ```
+
+   `GO_TEST_ARGS` defaults to `./...`; the paths are relative to
+   `apps/api/api-v2`. Only make runs `sync-embeds`, which vendors
+   `definitions.json` and the u-value presets in for `go:embed` — a bare
+   `go test` tests against whatever stale copy is on disk and fails with a
+   confident error in a service you never touched (SER-314).
+
+   Integration tests skip without `SUPABASE_CONNECTION_STRING` — pass the local
+   one, or they pass vacuously too. The Go suite is 767 test files and most of
+   it has nothing to do with the ticket.
 
 6. **React Doctor**, which comments on the PR and is entirely pre-emptable:
 
