@@ -73,11 +73,14 @@ preview="if [ {2} = @pr ]; then $docprev; else $diffprev; fi"
 # a script rather than a string, for transform-header to re-run.
 header=$(_dstat "$@")
 
+# delta wraps long lines only side by side; a unified diff goes out whole and
+# fzf cuts it at the pane's edge. So fzf wraps the preview instead.
+
 _dtree "$@" |
   fzf --ansi -d'\t' --with-nth 1 --layout=reverse --no-scrollbar --track \
       --header "$header" \
       --bind "resize:reload(_dtree $*)" \
-      --preview "$preview" --preview-window 'right,75%,border-left' \
+      --preview "$preview" --preview-window 'right,75%,border-left,wrap' \
       --bind "enter:execute(if [ {2} = @pr ]; then _prdoc | fold -s -w \"\$(tput cols)\" | bat --color=always --style=plain --language=md --paging=always --pager 'less -R'; else _ddiff $* -- {2} | _delta --paging=always $numflag; fi)" \
       --bind "ctrl-h:execute-silent($show)+reload(_dtree $*)+refresh-preview+transform-header(_dstat $*)" \
       --bind "ctrl-l:execute-silent([ -s $nums ] && : > $nums || printf %s '$off' > $nums)+refresh-preview" \
